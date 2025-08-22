@@ -84,6 +84,8 @@ docker-compose exec app bash
 docker-compose logs -f app
 ```
 
+**Important**: When running php artisan commands, use `docker exec -it demo-without-boost-php php artisan`.
+
 Services available:
 - Web server: http://localhost (Nginx)
 - Database: MySQL on port 3306

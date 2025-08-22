@@ -15,6 +15,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - `php artisan make:*` - Generate Laravel components (controllers, models, migrations, etc.)
 - `vendor/bin/pint` - Format PHP code using Laravel Pint
 
+**Note**: When executing php artisan commands, use `docker exec -it demo-with-boost-php php artisan` instead of `php artisan` directly.
+
 ### Frontend (Vite + TailwindCSS)
 - `npm run dev` - Start Vite development server
 - `npm run build` - Build for production
