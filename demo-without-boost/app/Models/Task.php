@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Notifications\TaskAssignedNotification;
+use App\Notifications\TaskStatusChangedNotification;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -32,6 +34,27 @@ class Task extends Model
         static::creating(function ($task) {
             if (Auth::check()) {
                 $task->created_by = Auth::id();
+            }
+        });
+
+        static::created(function ($task) {
+            if ($task->assigned_to) {
+                $task->assignedTo->notify(new TaskAssignedNotification($task));
+            }
+        });
+
+        static::updating(function ($task) {
+            if ($task->isDirty('assigned_to') && $task->assigned_to) {
+                $task->assignedTo->notify(new TaskAssignedNotification($task));
+            }
+            
+            if ($task->isDirty('status')) {
+                $oldStatus = $task->getOriginal('status');
+                $newStatus = $task->status;
+                
+                if ($task->assigned_to && $oldStatus !== $newStatus) {
+                    $task->assignedTo->notify(new TaskStatusChangedNotification($task, $oldStatus, $newStatus));
+                }
             }
         });
 
