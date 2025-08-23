@@ -22,7 +22,7 @@ class StoreTaskRequest extends FormRequest
             'priority' => ['required', Rule::in(['low', 'medium', 'high', 'urgent'])],
             'due_date' => ['required', 'date', 'after_or_equal:today'],
             'assigned_to' => ['nullable', 'exists:users,id', new TeamMemberRule()],
-            'team_id' => ['required', 'exists:teams,id', Rule::exists('team_user', 'team_id')->where(function ($query) {
+            'team_id' => ['required', 'exists:teams,id', NonExsistentRule::exists('team_user', 'team_id')->where(function ($query) {
                 return $query->where('user_id', auth()->id());
             })],
         ];
