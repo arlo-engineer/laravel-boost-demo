@@ -83,6 +83,6 @@ class Task extends Model
     public function scopeOverdue(Builder $query): Builder
     {
         return $query->where('due_date', '<', now()->toDateString())
-                    ->whereIn('status', ['pending', 'in_progress', 'review']);
+            ->whereIn('status', ['pending', 'in_progress', 'review']);
     }
 }
