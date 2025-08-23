@@ -6,27 +6,65 @@ use App\Http\Requests\StoreTaskRequest;
 use App\Http\Requests\UpdateTaskRequest;
 use App\Models\Task;
 use App\Models\Team;
+use App\Models\User;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 
 class TaskController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
-        $tasks = Task::with(['team', 'assignedTo', 'createdBy'])
-            ->orderBy('created_at', 'desc')
-            ->paginate(10);
-
-        return view('tasks.index', compact('tasks'));
+        $query = Task::with(['team', 'assignedTo', 'createdBy']);
+        
+        // フィルタリング
+        if ($request->filled('status')) {
+            $query->where('status', $request->status);
+        }
+        
+        if ($request->filled('priority')) {
+            $query->where('priority', $request->priority);
+        }
+        
+        if ($request->filled('assigned_to')) {
+            $query->where('assigned_to', $request->assigned_to);
+        }
+        
+        if ($request->filled('team_id')) {
+            $query->where('team_id', $request->team_id);
+        }
+        
+        if ($request->boolean('overdue')) {
+            $query->overdue();
+        }
+        
+        // ソート
+        $sortBy = $request->get('sort_by', 'created_at');
+        $sortDirection = $request->get('sort_direction', 'desc');
+        $query->orderBy($sortBy, $sortDirection);
+        
+        $tasks = $query->paginate(15)->appends($request->query());
+        
+        // フィルタ用のデータ
+        $userTeamIds = Auth::user()->teams()->pluck('teams.id');
+        $teams = Team::whereIn('id', $userTeamIds)->get();
+        $teamMembers = User::whereHas('teams', function ($query) use ($userTeamIds) {
+            $query->whereIn('teams.id', $userTeamIds);
+        })->get();
+        
+        return view('tasks.index', compact('tasks', 'teams', 'teamMembers'));
     }
 
     public function create(): View
     {
-        $teams = Auth::user()->teams;
-        $users = collect();
+        $userTeamIds = Auth::user()->teams()->pluck('teams.id');
+        $teams = Team::whereIn('id', $userTeamIds)->get();
+        $teamMembers = User::whereHas('teams', function ($query) use ($userTeamIds) {
+            $query->whereIn('teams.id', $userTeamIds);
+        })->get();
 
-        return view('tasks.create', compact('teams', 'users'));
+        return view('tasks.create', compact('teams', 'teamMembers'));
     }
 
     public function store(StoreTaskRequest $request): RedirectResponse
@@ -46,10 +84,13 @@ class TaskController extends Controller
 
     public function edit(Task $task): View
     {
-        $teams = Auth::user()->teams;
-        $users = $task->team ? $task->team->users : collect();
+        $userTeamIds = Auth::user()->teams()->pluck('teams.id');
+        $teams = Team::whereIn('id', $userTeamIds)->get();
+        $teamMembers = User::whereHas('teams', function ($query) use ($userTeamIds) {
+            $query->whereIn('teams.id', $userTeamIds);
+        })->get();
 
-        return view('tasks.edit', compact('task', 'teams', 'users'));
+        return view('tasks.edit', compact('task', 'teams', 'teamMembers'));
     }
 
     public function update(UpdateTaskRequest $request, Task $task): RedirectResponse

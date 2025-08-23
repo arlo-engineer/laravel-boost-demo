@@ -9,13 +9,37 @@ use Illuminate\Http\Request;
 
 class TaskController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $tasks = Task::with(['assignedTo', 'createdBy', 'team'])
-            ->latest()
-            ->paginate(15);
+        $query = Task::with(['assignedTo', 'createdBy', 'team']);
 
-        return view('tasks.index', compact('tasks'));
+        // フィルタリング
+        if ($request->filled('status')) {
+            $query->where('status', $request->status);
+        }
+
+        if ($request->filled('priority')) {
+            $query->where('priority', $request->priority);
+        }
+
+        if ($request->filled('assigned_to')) {
+            $query->where('assigned_to', $request->assigned_to);
+        }
+
+        $tasks = $query->latest()->paginate(15)->withQueryString();
+
+        // フィルタ用データ
+        $teams = auth()->user()->teams;
+        $teamMembers = [];
+        
+        if ($teams->isNotEmpty()) {
+            $teamIds = $teams->pluck('id');
+            $teamMembers = \App\Models\User::whereHas('teams', function ($query) use ($teamIds) {
+                $query->whereIn('teams.id', $teamIds);
+            })->get();
+        }
+
+        return view('tasks.index', compact('tasks', 'teamMembers'));
     }
 
     public function create()
