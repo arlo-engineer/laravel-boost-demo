@@ -22,7 +22,7 @@ class StoreTaskRequest extends FormRequest
             'priority' => ['required', 'in:low,medium,high,urgent'],
             'due_date' => ['nullable', 'date', 'after_or_equal:today'],
             'team_id' => ['required', 'exists:teams,id'],
-            'assigned_to' => ['nullable', 'exists:users,id', new NonExsistentRule($this->input('team_id'))],
+            'assigned_to' => ['nullable', 'exists:users,id', new TeamMemberRule($this->input('team_id'))],
         ];
     }
 
